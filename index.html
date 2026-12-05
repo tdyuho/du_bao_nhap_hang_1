@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quản lý, dự báo nhập hàng cho quán chè</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="admin-bar">
+  <div class="bar-left">
+    <button type="button" class="menu-toggle" id="toggleMenu" aria-expanded="true" aria-controls="menu" aria-label="Ẩn hoặc hiện thanh menu">☰ Menu</button>
+    <strong>Quản lý, dự báo nhập hàng cho quán chè</strong>
+  </div>
+  <span id="topStatus">Dữ liệu mẫu · Sẵn sàng</span>
+</header>
+
+<div class="layout">
+  <aside class="side" id="menu" aria-label="Menu chính">
+    <button type="button" class="active" data-tab="t1">Bán hàng</button>
+    <button type="button" data-tab="t2">Dữ liệu bán hàng</button>
+    <button type="button" data-tab="t3">Dự báo</button>
+    <button type="button" data-tab="t4">Quyết định nhập</button>
+    <button type="button" data-tab="t5">Nhập hàng</button>
+    <button type="button" data-tab="t6">Thiết lập</button>
+  </aside>
+
+  <main class="content">
+    <div id="toastArea" class="toast-area" aria-live="polite"></div>
+
+    <!-- MENU 1: BÁN HÀNG -->
+    <section id="t1" class="show">
+      <h1 class="page-title">Bán hàng</h1>
+      <div class="postbox">
+        <h2>Chọn món</h2>
+        <div class="inside">
+          <div class="grid" id="dishGrid"></div>
+          <div class="row">
+            <label for="qty">Số cốc:</label>
+            <button type="button" class="button button-sm qty-btn" id="minus" aria-label="Giảm số cốc">−</button>
+            <input type="number" id="qty" value="1" min="1" class="num" style="width:90px">
+            <button type="button" class="button button-sm qty-btn" id="plus" aria-label="Tăng số cốc">+</button>
+            <button type="button" class="button button-primary" id="addItem">Thêm vào đơn</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="postbox">
+        <h2>Đơn hiện tại</h2>
+        <div class="inside">
+          <div id="cart" class="note">Chưa có món nào.</div>
+          <div class="row" style="justify-content:space-between">
+            <strong id="cartTotal">Tổng: 0 đ</strong>
+            <button type="button" class="button button-primary" id="pay">Thanh toán</button>
+          </div>
+          <div id="payNotice" class="inline-notice" hidden></div>
+        </div>
+      </div>
+
+      <div class="postbox">
+        <h2 id="monthTitle">Số cốc đã bán trong tháng</h2>
+        <div class="inside">
+          <div class="scroll" id="monthTable"></div>
+          <div class="row">
+            <select id="outDish" style="max-width:260px" aria-label="Chọn món hết hàng"></select>
+            <button type="button" class="button" id="outBtn">Ghi hết hàng</button>
+          </div>
+          <div class="note">Ghi hết hàng khi món đã bán hết giữa chừng. Khi đó số cốc bán ra thấp hơn nhu cầu thật.</div>
+          <div class="scroll pin" id="eventLog" style="margin-top:8px"></div>
+        </div>
+      </div>
+
+      <div class="postbox">
+        <h2>Chốt tháng</h2>
+        <div class="inside">
+          <div class="note">Khi chốt, số cốc của tháng này được đưa vào dữ liệu lịch sử để dự báo, và web chuyển sang tháng sau.</div>
+          <button type="button" class="button button-primary" id="closeMonth">Chốt tháng và chuyển sang tháng sau</button>
+          <div id="closeMonthConfirm" class="confirm-box" hidden>
+            <p id="closeMonthMsg"></p>
+            <div class="row">
+              <button type="button" class="button button-primary" id="confirmCloseYes">Xác nhận chốt tháng</button>
+              <button type="button" class="button" id="confirmCloseNo">Hủy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MENU 2: DỮ LIỆU BÁN HÀNG -->
+    <section id="t2">
+      <h1 class="page-title">Dữ liệu bán hàng</h1>
+      <div class="postbox">
+        <h2>Số cốc bán theo tháng</h2>
+        <div class="inside">
+          <div class="note">Các tháng đã chốt được dùng để dự báo. Dòng vàng nhạt là tháng có lễ lớn (Tết, Valentine, Thất tịch, 2/9).</div>
+          <div class="row">
+            <button type="button" class="button button-primary" id="exportCsv">Xuất CSV</button>
+            <label class="button" style="cursor:pointer">Nhập CSV<input type="file" id="importCsv" accept=".csv,text/csv" style="display:none"></label>
+          </div>
+          <div id="csvNotice" class="inline-notice" hidden></div>
+          <div class="scroll pin" id="histTable" style="margin-top:12px"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MENU 3: DỰ BÁO -->
+    <section id="t3">
+      <h1 class="page-title">Dự báo</h1>
+      <div class="postbox">
+        <h2>Bảng dự báo số cốc</h2>
+        <div class="inside">
+          <div class="scroll" id="rankTable"></div>
+          <div class="note">Dự báo tạm dựa trên dữ liệu đã chốt, sắp xếp giảm dần theo tháng tiếp theo. Đây là ước tính, không phải số chắc chắn.</div>
+        </div>
+      </div>
+
+      <div class="postbox">
+        <h2>Dự báo có đáng tin hơn cách đơn giản không?</h2>
+        <div class="inside">
+          <div class="note">Web giấu 6 tháng gần nhất, dự đoán lại từng tháng bằng dữ liệu trước đó, rồi so với cách đơn giản "lấy số cùng tháng năm trước". Với món nào cách đơn giản đoán sát hơn, web sẽ ghi rõ.</div>
+          <div class="scroll" id="btTable"></div>
+        </div>
+      </div>
+
+      <details class="fold" id="detForecast">
+        <summary>Xem chi tiết: công thức, bảng tính, biểu đồ</summary>
+        <div class="inside">
+          <div class="subhead">Công thức</div>
+          <div class="formula" id="formulaBox"></div>
+
+          <div class="subhead">Bảng tính cho tháng tiếp theo</div>
+          <div class="scroll" id="calcTable"></div>
+          <div class="note">Dự báo được tính trên thang logarit, nên mỗi cột là một phần cộng vào logarit. Kết quả cuối là e mũ tổng, làm tròn và không âm.</div>
+
+          <div class="subhead">Biểu đồ một món</div>
+          <select id="dishSelect" aria-label="Chọn món xem biểu đồ"></select>
+          <div style="margin-top:10px"><canvas id="chart"></canvas></div>
+          <div class="legend"><span style="color:#2271b1">● Thực tế</span><span style="color:#d63638">● Dự báo (3 tháng tới)</span></div>
+          <div class="kpis">
+            <div class="kpi"><div class="l">Sai lệch khi thử (6 tháng gần nhất)</div><div class="v" id="kMae"></div></div>
+            <div class="kpi"><div class="l">Sai lệch của cách đơn giản</div><div class="v" id="kBase"></div></div>
+            <div class="kpi"><div class="l">Dự báo tháng tiếp theo</div><div class="v" id="kF1"></div></div>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- MENU 4: QUYẾT ĐỊNH NHẬP -->
+    <section id="t4">
+      <h1 class="page-title">Quyết định nhập</h1>
+      <div class="postbox">
+        <h2>Bảng quyết định nhập hàng</h2>
+        <div class="inside">
+          <div class="note">Nhập dư thì tốn tiền nguyên liệu bỏ đi (hoặc chi phí giữ kho). Nhập thiếu thì mất lợi nhuận của cốc không bán được. Cột "Nhập nhiều hay ít" được quyết định bằng cách so hai khoản này. Với nguyên liệu tươi, lượng mua được tính cho từng chu kỳ theo hạn dùng.</div>
+          <div class="scroll pin" id="decisionTable"></div>
+          <div class="note" id="decisionNote" style="margin-top:12px"></div>
+        </div>
+      </div>
+
+      <details class="fold" id="detDecision">
+        <summary>Xem cách tính</summary>
+        <div class="inside">
+          <div class="subhead">Công thức</div>
+          <div class="formula">Nhu cầu tháng μ = Σ (số cốc dự báo × lượng mỗi cốc)
+Dao động σ      = √ Σ (dao động món × lượng mỗi cốc)²
+Chu kỳ mua c    = hạn dùng (ngày) với hàng tươi (giới hạn 1–30), 30 ngày với hàng khô
+Nhu cầu mỗi lần μc = μ × c / 30,   dao động mỗi lần σc = σ × √(c / 30)
+
+Co = giá mua mỗi đơn vị bị bỏ đi (hàng tươi), hoặc giá × chi phí giữ hàng mỗi tháng (hàng khô)
+Cu = lợi nhuận mất mỗi đơn vị thiếu = Σ (số cốc dự báo × lợi nhuận mỗi cốc) ÷ Σ (số cốc dự báo × lượng mỗi cốc)
+Lợi nhuận mỗi cốc = giá bán − chi phí nguyên liệu − chi phí khác
+
+Nhập mỗi lần   Qc = max(0, μc + σc × Z),   Z = Φ⁻¹( Cu / (Cu + Co) )
+Nhập cả tháng  Qm = Qc × (30 / c)
+
+Nếu Qm > μ (tương đương Z > 0, hay Cu > Co) thì nhập nhiều hơn nhu cầu; ngược lại nhập ít hơn nhu cầu.</div>
+          <div class="subhead">Bảng tính</div>
+          <div class="scroll pin" id="calcDecision"></div>
+        </div>
+      </details>
+    </section>
+
+    <!-- MENU 5: NHẬP HÀNG -->
+    <section id="t5">
+      <h1 class="page-title">Nhập hàng</h1>
+      <div class="postbox">
+        <h2>Các thông báo quan trọng</h2>
+        <div class="inside"><div class="alert-grid" id="alerts"></div></div>
+      </div>
+      <div class="postbox">
+        <h2>Nguyên liệu cần nhập tháng tiếp theo</h2>
+        <div class="inside">
+          <div class="note">Nhập số lượng còn dùng được từ tháng trước vào cột "Tồn còn dùng được". Web sẽ trừ phần này khỏi số cần mua và lưu ngay.</div>
+          <div class="scroll pin" id="ingTable"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MENU 6: THIẾT LẬP -->
+    <section id="t6">
+      <h1 class="page-title">Thiết lập</h1>
+      <div class="postbox">
+        <h2>Chung</h2>
+        <div class="inside" id="setGeneral"></div>
+      </div>
+      <div class="postbox">
+        <h2>Món</h2>
+        <div class="inside"><div class="scroll" id="setDish"></div></div>
+      </div>
+      <div class="postbox">
+        <h2>Định mức nguyên liệu (lượng cho mỗi cốc)</h2>
+        <div class="inside">
+          <div class="note">Chủ quán có thể điều chỉnh định lượng từng nguyên liệu cho mỗi cốc. Thay đổi được lưu ngay và tính lại toàn bộ lợi nhuận, dự báo nhập hàng.</div>
+          <div class="scroll" id="setRates"></div>
+        </div>
+      </div>
+      <div class="postbox">
+        <h2>Nguyên liệu</h2>
+        <div class="inside">
+          <div class="note">Giá là giá mẫu, cần sửa theo giá thật. Hạn dùng là số ngày dùng được sau khi mở hoặc sau khi mua. Hạn từ 7 ngày trở xuống được coi là hàng tươi; trên 7 ngày là hàng khô.</div>
+          <div class="scroll" id="setIng"></div>
+        </div>
+      </div>
+      <div class="postbox">
+        <h2>Quản lý dữ liệu</h2>
+        <div class="inside">
+          <div class="note">Khôi phục lại dữ liệu bán hàng mẫu (24 tháng từ 12/2024 đến 11/2026) và các thiết lập mặc định ban đầu.</div>
+          <button type="button" class="button" id="resetSampleBtn">Khôi phục dữ liệu mẫu</button>
+          <div id="resetConfirm" class="confirm-box" hidden>
+            <p>Bạn có chắc muốn xóa dữ liệu đã nhập và quay về dữ liệu mẫu ban đầu không?</p>
+            <div class="row">
+              <button type="button" class="button button-primary" id="confirmResetYes">Đồng ý khôi phục</button>
+              <button type="button" class="button" id="confirmResetNo">Hủy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script defer src="js/data.js"></script>
+<script defer src="js/math.js"></script>
+<script defer src="js/forecast.js"></script>
+<script defer src="js/inventory.js"></script>
+<script defer src="js/alerts.js"></script>
+<script defer src="js/ui.js"></script>
+<script defer src="js/app.js"></script>
+</body>
+</html>
