@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mô phỏng Thuật toán SCA &amp; BOA</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-algo="sca">
+  <div class="app-shell">
+    <!-- KHU VỰC NỘI DUNG CHÍNH (BÊN TRÁI) -->
+    <main class="main-workspace">
+      <!-- Thanh tiêu đề & trạng thái -->
+      <header class="topbar">
+        <div class="topbar-title-group">
+          <div class="algo-badge" id="algoBadge">SCA</div>
+          <div>
+            <h1 id="algoHeading">Sine Cosine Algorithm (SCA)</h1>
+            <p class="subtitle" id="algoSubheading">Thuật toán Sin - Cosin • Seyedali Mirjalili (2016)</p>
+          </div>
+        </div>
+        <div class="topbar-stats">
+          <div class="stat-pill">
+            <span class="stat-label">Trạng thái</span>
+            <span class="stat-value status-idle" id="statusText">Sẵn sàng</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Vòng lặp</span>
+            <span class="stat-value mono" id="iterText">0 / 100</span>
+          </div>
+          <div class="stat-pill highlight">
+            <span class="stat-label">Best Fitness</span>
+            <span class="stat-value mono" id="bestFitnessText">—</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Thanh điều khiển tham số & chạy mô phỏng -->
+      <section class="control-panel card" aria-label="Bảng điều khiển tham số">
+        <div class="control-grid">
+          <div class="field">
+            <label for="benchmarkSelect">Hàm mục tiêu (Benchmark)</label>
+            <select id="benchmarkSelect"></select>
+          </div>
+          <div class="field">
+            <label for="popSizeInput">Số cá thể (N)</label>
+            <input id="popSizeInput" type="number" min="5" max="200" step="1" value="30" />
+          </div>
+          <div class="field">
+            <label for="maxIterInput">Số vòng lặp (T)</label>
+            <input id="maxIterInput" type="number" min="10" max="1000" step="10" value="100" />
+          </div>
+          <div class="field">
+            <label for="dimInput">Số chiều (D)</label>
+            <input id="dimInput" type="number" min="2" max="30" step="1" value="2" />
+          </div>
+          <div class="field">
+            <label for="seedInput">Seed (tùy chọn)</label>
+            <input id="seedInput" type="number" placeholder="Ngẫu nhiên" />
+          </div>
+          <div class="field">
+            <label for="speedRange">Tốc độ: <span id="speedValue">60 ms</span></label>
+            <input id="speedRange" type="range" min="10" max="300" step="10" value="60" />
+          </div>
+        </div>
+
+        <!-- Tham số riêng cho từng thuật toán -->
+        <div class="algo-params-row">
+          <div class="algo-param-group" id="scaParamsGroup">
+            <span class="param-group-title">Tham số SCA:</span>
+            <label class="inline-field">
+              Hằng số <strong>a</strong>
+              <input id="scaAInput" type="number" min="0.5" max="5" step="0.1" value="2.0" />
+            </label>
+            <span class="param-hint" id="scaLiveParam">r₁ hiện tại: 2.0000</span>
+          </div>
+
+          <div class="algo-param-group hidden" id="boaParamsGroup">
+            <span class="param-group-title">Tham số BOA:</span>
+            <label class="inline-field">
+              Cảm biến <strong>c</strong>
+              <input id="boaCInput" type="number" min="0.001" max="1" step="0.01" value="0.1" />
+            </label>
+            <label class="inline-field">
+              Số mũ <strong>a</strong>
+              <input id="boaAInput" type="number" min="0.01" max="1" step="0.05" value="0.1" />
+            </label>
+            <label class="inline-field">
+              Xác suất <strong>p</strong>
+              <input id="boaPInput" type="number" min="0.1" max="0.95" step="0.05" value="0.8" />
+            </label>
+            <span class="param-hint" id="boaLiveParam">Mùi hương TB: —</span>
+          </div>
+
+          <div class="action-buttons">
+            <button class="btn btn-primary" id="btnStartPause">▶ Chạy</button>
+            <button class="btn btn-secondary" id="btnStep">⏭ 1 Bước</button>
+            <button class="btn btn-secondary" id="btnFastRun">⚡ Chạy hết</button>
+            <button class="btn btn-ghost" id="btnReset">↺ Đặt lại</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- CHẾ ĐỘ ĐƠN THUẬT TOÁN (SCA hoặc BOA) -->
+      <section class="visual-grid" id="singleView">
+        <!-- Không gian tìm kiếm 2D -->
+        <div class="card canvas-card">
+          <div class="card-header">
+            <div>
+              <h2>Không gian tìm kiếm 2D (x₁, x₂)</h2>
+              <p class="card-sub" id="benchmarkFormulaText">f(x) = Σ xᵢ² • Cực tiểu toàn cục = 0</p>
+            </div>
+            <div class="legend">
+              <span class="legend-item"><span class="dot dot-agent"></span><span id="legendAgentText">Cá thể</span></span>
+              <span class="legend-item"><span class="dot dot-best"></span>Nghiệm tốt nhất</span>
+              <span class="legend-item"><span class="dot dot-opt"></span>Điểm tối ưu lý thuyết</span>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="spaceCanvas" width="560" height="440"></canvas>
+            <div class="dim-overlay hidden" id="dimNotice">
+              Đang tối ưu trên <strong id="dimNoticeVal">D</strong> chiều — hiển thị chiếu 2 chiều đầu (x₁, x₂)
+            </div>
+          </div>
+          <div class="telemetry-bar" id="telemetryBar">
+            <span id="telemetryPhase">—</span>
+            <span class="mono" id="bestCoordText">Tọa độ g*: —</span>
+          </div>
+        </div>
+
+        <!-- Cột phải trong workspace: Đồ thị hội tụ + Lý thuyết & Bảng cá thể -->
+        <div class="right-column">
+          <div class="card chart-card">
+            <div class="card-header">
+              <div>
+                <h2>Đường cong hội tụ (Convergence)</h2>
+                <p class="card-sub">Best Fitness &amp; Mean Fitness theo vòng lặp</p>
+              </div>
+              <label class="toggle-log">
+                <input type="checkbox" id="logScaleToggle" checked />
+                <span>Thang Log₁₀</span>
+              </label>
+            </div>
+            <div class="canvas-wrap chart-wrap">
+              <canvas id="convergenceCanvas" width="520" height="230"></canvas>
+            </div>
+          </div>
+
+          <!-- Thẻ thông tin thuật toán + Bảng cá thể -->
+          <div class="card info-card">
+            <div class="tab-strip">
+              <button class="tab-btn active" data-tab="theory">Nguyên lý &amp; Công thức</button>
+              <button class="tab-btn" data-tab="pseudocode">Mã giả (Pseudocode)</button>
+              <button class="tab-btn" data-tab="agents">Top cá thể (<span id="agentCountLabel">30</span>)</button>
+            </div>
+
+            <div class="tab-content" id="tabTheory">
+              <p class="algo-summary" id="algoSummaryText"></p>
+              <div class="formula-box" id="algoFormulas"></div>
+              <p class="benchmark-desc" id="benchmarkDescText"></p>
+            </div>
+
+            <div class="tab-content hidden" id="tabPseudocode">
+              <pre class="pseudocode-box" id="algoPseudocode"></pre>
+            </div>
+
+            <div class="tab-content hidden" id="tabAgents">
+              <div class="table-scroll">
+                <table class="agents-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Hạng</th>
+                      <th>Tọa độ (x₁, x₂, ...)</th>
+                      <th>Fitness</th>
+                    </tr>
+                  </thead>
+                  <tbody id="agentsTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CHẾ ĐỘ SO SÁNH SCA vs BOA -->
+      <section class="compare-grid hidden" id="compareView">
+        <div class="card compare-summary-card">
+          <div class="card-header">
+            <div>
+              <h2>So sánh trực tiếp SCA vs BOA (cùng quần thể khởi tạo)</h2>
+              <p class="card-sub">Chạy song song trên cùng hàm mục tiêu, số cá thể và số vòng lặp để đối chiếu tốc độ hội tụ</p>
+            </div>
+            <div class="legend">
+              <span class="legend-item"><span class="dot dot-sca"></span>SCA</span>
+              <span class="legend-item"><span class="dot dot-boa"></span>BOA</span>
+            </div>
+          </div>
+          <div class="compare-metrics">
+            <div class="metric-box sca-box">
+              <h3>SCA — Sine Cosine Algorithm</h3>
+              <p>Best Fitness: <strong class="mono" id="cmpScaBest">—</strong></p>
+              <p>Mean Fitness: <strong class="mono" id="cmpScaMean">—</strong></p>
+              <p>Tọa độ g*: <span class="mono" id="cmpScaPos">—</span></p>
+            </div>
+            <div class="metric-box boa-box">
+              <h3>BOA — Butterfly Optimization</h3>
+              <p>Best Fitness: <strong class="mono" id="cmpBoaBest">—</strong></p>
+              <p>Mean Fitness: <strong class="mono" id="cmpBoaMean">—</strong></p>
+              <p>Tọa độ g*: <span class="mono" id="cmpBoaPos">—</span></p>
+            </div>
+            <div class="metric-box winner-box">
+              <h3>Kết quả đối chiếu</h3>
+              <p id="cmpWinnerText">Nhấn "Chạy" hoặc "Chạy hết" để so sánh.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="compare-canvases">
+          <div class="card">
+            <div class="card-header">
+              <h2>Quần thể SCA (x₁, x₂)</h2>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="cmpScaCanvas" width="460" height="320"></canvas>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h2>Quần thể BOA (x₁, x₂)</h2>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="cmpBoaCanvas" width="460" height="320"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Đường cong hội tụ đối chiếu (SCA vs BOA)</h2>
+            <label class="toggle-log">
+              <input type="checkbox" id="cmpLogToggle" checked />
+              <span>Thang Log₁₀</span>
+            </label>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="cmpChartCanvas" width="960" height="240"></canvas>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- MENU ĐỨNG Ở BÊN PHẢI ĐỂ CHUYỂN QUA LẠI 2 THUẬT TOÁN -->
+    <aside class="right-menu" aria-label="Menu chuyển đổi thuật toán">
+      <div class="menu-brand">
+        <div class="menu-brand-icon">AI</div>
+        <div class="menu-brand-text">
+          <span class="menu-title">Tối ưu hóa</span>
+          <span class="menu-sub">Chọn thuật toán</span>
+        </div>
+      </div>
+
+      <nav class="vertical-nav">
+        <button class="nav-item active" data-mode="sca" type="button">
+          <span class="nav-indicator"></span>
+          <span class="nav-badge sca-badge">SCA</span>
+          <span class="nav-meta">
+            <strong>Thuật toán SCA</strong>
+            <small>Sine Cosine Algorithm</small>
+          </span>
+        </button>
+
+        <button class="nav-item" data-mode="boa" type="button">
+          <span class="nav-indicator"></span>
+          <span class="nav-badge boa-badge">BOA</span>
+          <span class="nav-meta">
+            <strong>Thuật toán BOA</strong>
+            <small>Butterfly Optimization</small>
+          </span>
+        </button>
+
+        <div class="nav-divider"><span>Mở rộng</span></div>
+
+        <button class="nav-item" data-mode="compare" type="button">
+          <span class="nav-indicator"></span>
+          <span class="nav-badge cmp-badge">VS</span>
+          <span class="nav-meta">
+            <strong>So sánh SCA &amp; BOA</strong>
+            <small>Chạy song song đối chiếu</small>
+          </span>
+        </button>
+      </nav>
+
+      <div class="menu-footer">
+        <div class="quick-switch-hint">
+          <span class="hint-title">Phím tắt nhanh</span>
+          <div class="shortcut-row"><kbd>1</kbd> <span>Chọn SCA</span></div>
+          <div class="shortcut-row"><kbd>2</kbd> <span>Chọn BOA</span></div>
+          <div class="shortcut-row"><kbd>3</kbd> <span>So sánh</span></div>
+          <div class="shortcut-row"><kbd>Space</kbd> <span>Chạy / Dừng</span></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script defer src="benchmarks.js"></script>
+  <script defer src="algorithms.js"></script>
+  <script defer src="app.js"></script>
+</body>
+</html>
