@@ -1,251 +1,310 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Quản lý, dự báo nhập hàng cho quán chè</title>
-<link rel="stylesheet" href="css/style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mô phỏng Thuật toán SCA &amp; BOA</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
-<body>
+<body data-algo="sca">
+  <div class="app-shell">
+    <!-- KHU VỰC NỘI DUNG CHÍNH (BÊN TRÁI) -->
+    <main class="main-workspace">
+      <!-- Thanh tiêu đề & trạng thái -->
+      <header class="topbar">
+        <div class="topbar-title-group">
+          <div class="algo-badge" id="algoBadge">SCA</div>
+          <div>
+            <h1 id="algoHeading">Sine Cosine Algorithm (SCA)</h1>
+            <p class="subtitle" id="algoSubheading">Thuật toán Sin - Cosin • Seyedali Mirjalili (2016)</p>
+          </div>
+        </div>
+        <div class="topbar-stats">
+          <div class="stat-pill">
+            <span class="stat-label">Trạng thái</span>
+            <span class="stat-value status-idle" id="statusText">Sẵn sàng</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Vòng lặp</span>
+            <span class="stat-value mono" id="iterText">0 / 100</span>
+          </div>
+          <div class="stat-pill highlight">
+            <span class="stat-label">Best Fitness</span>
+            <span class="stat-value mono" id="bestFitnessText">—</span>
+          </div>
+        </div>
+      </header>
 
-<header class="admin-bar">
-  <div class="bar-left">
-    <button type="button" class="menu-toggle" id="toggleMenu" aria-expanded="true" aria-controls="menu" aria-label="Ẩn hoặc hiện thanh menu">☰ Menu</button>
-    <strong>Quản lý, dự báo nhập hàng cho quán chè</strong>
+      <!-- Thanh điều khiển tham số & chạy mô phỏng -->
+      <section class="control-panel card" aria-label="Bảng điều khiển tham số">
+        <div class="control-grid">
+          <div class="field">
+            <label for="benchmarkSelect">Hàm mục tiêu (Benchmark)</label>
+            <select id="benchmarkSelect"></select>
+          </div>
+          <div class="field">
+            <label for="popSizeInput">Số cá thể (N)</label>
+            <input id="popSizeInput" type="number" min="5" max="200" step="1" value="30" />
+          </div>
+          <div class="field">
+            <label for="maxIterInput">Số vòng lặp (T)</label>
+            <input id="maxIterInput" type="number" min="10" max="1000" step="10" value="100" />
+          </div>
+          <div class="field">
+            <label for="dimInput">Số chiều (D)</label>
+            <input id="dimInput" type="number" min="2" max="30" step="1" value="2" />
+          </div>
+          <div class="field">
+            <label for="seedInput">Seed (tùy chọn)</label>
+            <input id="seedInput" type="number" placeholder="Ngẫu nhiên" />
+          </div>
+          <div class="field">
+            <label for="speedRange">Tốc độ: <span id="speedValue">60 ms</span></label>
+            <input id="speedRange" type="range" min="10" max="300" step="10" value="60" />
+          </div>
+        </div>
+
+        <!-- Tham số riêng cho từng thuật toán -->
+        <div class="algo-params-row">
+          <div class="algo-param-group" id="scaParamsGroup">
+            <span class="param-group-title">Tham số SCA:</span>
+            <label class="inline-field">
+              Hằng số <strong>a</strong>
+              <input id="scaAInput" type="number" min="0.5" max="5" step="0.1" value="2.0" />
+            </label>
+            <span class="param-hint" id="scaLiveParam">r₁ hiện tại: 2.0000</span>
+          </div>
+
+          <div class="algo-param-group hidden" id="boaParamsGroup">
+            <span class="param-group-title">Tham số BOA:</span>
+            <label class="inline-field">
+              Cảm biến <strong>c</strong>
+              <input id="boaCInput" type="number" min="0.001" max="1" step="0.01" value="0.1" />
+            </label>
+            <label class="inline-field">
+              Số mũ <strong>a</strong>
+              <input id="boaAInput" type="number" min="0.01" max="1" step="0.05" value="0.1" />
+            </label>
+            <label class="inline-field">
+              Xác suất <strong>p</strong>
+              <input id="boaPInput" type="number" min="0.1" max="0.95" step="0.05" value="0.8" />
+            </label>
+            <span class="param-hint" id="boaLiveParam">Mùi hương TB: —</span>
+          </div>
+
+          <div class="action-buttons">
+            <button class="btn btn-primary" id="btnStartPause">▶ Chạy</button>
+            <button class="btn btn-secondary" id="btnStep">⏭ 1 Bước</button>
+            <button class="btn btn-secondary" id="btnFastRun">⚡ Chạy hết</button>
+            <button class="btn btn-ghost" id="btnReset">↺ Đặt lại</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- CHẾ ĐỘ ĐƠN THUẬT TOÁN (SCA hoặc BOA) -->
+      <section class="visual-grid" id="singleView">
+        <!-- Không gian tìm kiếm 2D -->
+        <div class="card canvas-card">
+          <div class="card-header">
+            <div>
+              <h2>Không gian tìm kiếm 2D (x₁, x₂)</h2>
+              <p class="card-sub" id="benchmarkFormulaText">f(x) = Σ xᵢ² • Cực tiểu toàn cục = 0</p>
+            </div>
+            <div class="legend">
+              <span class="legend-item"><span class="dot dot-agent"></span><span id="legendAgentText">Cá thể</span></span>
+              <span class="legend-item"><span class="dot dot-best"></span>Nghiệm tốt nhất</span>
+              <span class="legend-item"><span class="dot dot-opt"></span>Điểm tối ưu lý thuyết</span>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="spaceCanvas" width="560" height="440"></canvas>
+            <div class="dim-overlay hidden" id="dimNotice">
+              Đang tối ưu trên <strong id="dimNoticeVal">D</strong> chiều — hiển thị chiếu 2 chiều đầu (x₁, x₂)
+            </div>
+          </div>
+          <div class="telemetry-bar" id="telemetryBar">
+            <span id="telemetryPhase">—</span>
+            <span class="mono" id="bestCoordText">Tọa độ g*: —</span>
+          </div>
+        </div>
+
+        <!-- Cột phải trong workspace: Đồ thị hội tụ + Lý thuyết & Bảng cá thể -->
+        <div class="right-column">
+          <div class="card chart-card">
+            <div class="card-header">
+              <div>
+                <h2>Đường cong hội tụ (Convergence)</h2>
+                <p class="card-sub">Best Fitness &amp; Mean Fitness theo vòng lặp</p>
+              </div>
+              <label class="toggle-log">
+                <input type="checkbox" id="logScaleToggle" checked />
+                <span>Thang Log₁₀</span>
+              </label>
+            </div>
+            <div class="canvas-wrap chart-wrap">
+              <canvas id="convergenceCanvas" width="520" height="230"></canvas>
+            </div>
+          </div>
+
+          <!-- Thẻ thông tin thuật toán + Bảng cá thể -->
+          <div class="card info-card">
+            <div class="tab-strip">
+              <button class="tab-btn active" data-tab="theory">Nguyên lý &amp; Công thức</button>
+              <button class="tab-btn" data-tab="pseudocode">Mã giả (Pseudocode)</button>
+              <button class="tab-btn" data-tab="agents">Top cá thể (<span id="agentCountLabel">30</span>)</button>
+            </div>
+
+            <div class="tab-content" id="tabTheory">
+              <p class="algo-summary" id="algoSummaryText"></p>
+              <div class="formula-box" id="algoFormulas"></div>
+              <p class="benchmark-desc" id="benchmarkDescText"></p>
+            </div>
+
+            <div class="tab-content hidden" id="tabPseudocode">
+              <pre class="pseudocode-box" id="algoPseudocode"></pre>
+            </div>
+
+            <div class="tab-content hidden" id="tabAgents">
+              <div class="table-scroll">
+                <table class="agents-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Hạng</th>
+                      <th>Tọa độ (x₁, x₂, ...)</th>
+                      <th>Fitness</th>
+                    </tr>
+                  </thead>
+                  <tbody id="agentsTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CHẾ ĐỘ SO SÁNH SCA vs BOA -->
+      <section class="compare-grid hidden" id="compareView">
+        <div class="card compare-summary-card">
+          <div class="card-header">
+            <div>
+              <h2>So sánh trực tiếp SCA vs BOA (cùng quần thể khởi tạo)</h2>
+              <p class="card-sub">Chạy song song trên cùng hàm mục tiêu, số cá thể và số vòng lặp để đối chiếu tốc độ hội tụ</p>
+            </div>
+            <div class="legend">
+              <span class="legend-item"><span class="dot dot-sca"></span>SCA</span>
+              <span class="legend-item"><span class="dot dot-boa"></span>BOA</span>
+            </div>
+          </div>
+          <div class="compare-metrics">
+            <div class="metric-box sca-box">
+              <h3>SCA — Sine Cosine Algorithm</h3>
+              <p>Best Fitness: <strong class="mono" id="cmpScaBest">—</strong></p>
+              <p>Mean Fitness: <strong class="mono" id="cmpScaMean">—</strong></p>
+              <p>Tọa độ g*: <span class="mono" id="cmpScaPos">—</span></p>
+            </div>
+            <div class="metric-box boa-box">
+              <h3>BOA — Butterfly Optimization</h3>
+              <p>Best Fitness: <strong class="mono" id="cmpBoaBest">—</strong></p>
+              <p>Mean Fitness: <strong class="mono" id="cmpBoaMean">—</strong></p>
+              <p>Tọa độ g*: <span class="mono" id="cmpBoaPos">—</span></p>
+            </div>
+            <div class="metric-box winner-box">
+              <h3>Kết quả đối chiếu</h3>
+              <p id="cmpWinnerText">Nhấn "Chạy" hoặc "Chạy hết" để so sánh.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="compare-canvases">
+          <div class="card">
+            <div class="card-header">
+              <h2>Quần thể SCA (x₁, x₂)</h2>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="cmpScaCanvas" width="460" height="320"></canvas>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h2>Quần thể BOA (x₁, x₂)</h2>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="cmpBoaCanvas" width="460" height="320"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Đường cong hội tụ đối chiếu (SCA vs BOA)</h2>
+            <label class="toggle-log">
+              <input type="checkbox" id="cmpLogToggle" checked />
+              <span>Thang Log₁₀</span>
+            </label>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="cmpChartCanvas" width="960" height="240"></canvas>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- MENU ĐỨNG Ở BÊN PHẢI ĐỂ CHUYỂN QUA LẠI 2 THUẬT TOÁN -->
+    <aside class="right-menu" aria-label="Menu chuyển đổi thuật toán">
+      <div class="menu-brand">
+        <div class="menu-brand-icon">AI</div>
+        <div class="menu-brand-text">
+          <span class="menu-title">Tối ưu hóa</span>
+          <span class="menu-sub">Chọn thuật toán</span>
+        </div>
+      </div>
+
+      <nav class="vertical-nav">
+        <button class="nav-item active" data-mode="sca" type="button">
+          <span class="nav-indicator"></span>
+          <span class="nav-badge sca-badge">SCA</span>
+          <span class="nav-meta">
+            <strong>Thuật toán SCA</strong>
+            <small>Sine Cosine Algorithm</small>
+          </span>
+        </button>
+
+        <button class="nav-item" data-mode="boa" type="button">
+          <span class="nav-indicator"></span>
+          <span class="nav-badge boa-badge">BOA</span>
+          <span class="nav-meta">
+            <strong>Thuật toán BOA</strong>
+            <small>Butterfly Optimization</small>
+          </span>
+        </button>
+
+        <div class="nav-divider"><span>Mở rộng</span></div>
+
+        <button class="nav-item" data-mode="compare" type="button">
+          <span class="nav-indicator"></span>
+          <span class="nav-badge cmp-badge">VS</span>
+          <span class="nav-meta">
+            <strong>So sánh SCA &amp; BOA</strong>
+            <small>Chạy song song đối chiếu</small>
+          </span>
+        </button>
+      </nav>
+
+      <div class="menu-footer">
+        <div class="quick-switch-hint">
+          <span class="hint-title">Phím tắt nhanh</span>
+          <div class="shortcut-row"><kbd>1</kbd> <span>Chọn SCA</span></div>
+          <div class="shortcut-row"><kbd>2</kbd> <span>Chọn BOA</span></div>
+          <div class="shortcut-row"><kbd>3</kbd> <span>So sánh</span></div>
+          <div class="shortcut-row"><kbd>Space</kbd> <span>Chạy / Dừng</span></div>
+        </div>
+      </div>
+    </aside>
   </div>
-  <span id="topStatus">Dữ liệu mẫu · Sẵn sàng</span>
-</header>
 
-<div class="layout">
-  <aside class="side" id="menu" aria-label="Menu chính">
-    <button type="button" class="active" data-tab="t1">Bán hàng</button>
-    <button type="button" data-tab="t2">Dữ liệu bán hàng</button>
-    <button type="button" data-tab="t3">Dự báo</button>
-    <button type="button" data-tab="t4">Quyết định nhập</button>
-    <button type="button" data-tab="t5">Nhập hàng</button>
-    <button type="button" data-tab="t6">Thiết lập</button>
-  </aside>
-
-  <main class="content">
-    <div id="toastArea" class="toast-area" aria-live="polite"></div>
-
-    <!-- MENU 1: BÁN HÀNG -->
-    <section id="t1" class="show">
-      <h1 class="page-title">Bán hàng</h1>
-      <div class="postbox">
-        <h2>Chọn món</h2>
-        <div class="inside">
-          <div class="grid" id="dishGrid"></div>
-          <div class="row">
-            <label for="qty">Số cốc:</label>
-            <button type="button" class="button button-sm qty-btn" id="minus" aria-label="Giảm số cốc">−</button>
-            <input type="number" id="qty" value="1" min="1" class="num" style="width:90px">
-            <button type="button" class="button button-sm qty-btn" id="plus" aria-label="Tăng số cốc">+</button>
-            <button type="button" class="button button-primary" id="addItem">Thêm vào đơn</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="postbox">
-        <h2>Đơn hiện tại</h2>
-        <div class="inside">
-          <div id="cart" class="note">Chưa có món nào.</div>
-          <div class="row" style="justify-content:space-between">
-            <strong id="cartTotal">Tổng: 0 đ</strong>
-            <button type="button" class="button button-primary" id="pay">Thanh toán</button>
-          </div>
-          <div id="payNotice" class="inline-notice" hidden></div>
-        </div>
-      </div>
-
-      <div class="postbox">
-        <h2 id="monthTitle">Số cốc đã bán trong tháng</h2>
-        <div class="inside">
-          <div class="scroll" id="monthTable"></div>
-          <div class="row">
-            <select id="outDish" style="max-width:260px" aria-label="Chọn món hết hàng"></select>
-            <button type="button" class="button" id="outBtn">Ghi hết hàng</button>
-          </div>
-          <div class="note">Ghi hết hàng khi món đã bán hết giữa chừng. Khi đó số cốc bán ra thấp hơn nhu cầu thật.</div>
-          <div class="scroll pin" id="eventLog" style="margin-top:8px"></div>
-        </div>
-      </div>
-
-      <div class="postbox">
-        <h2>Chốt tháng</h2>
-        <div class="inside">
-          <div class="note">Khi chốt, số cốc của tháng này được đưa vào dữ liệu lịch sử để dự báo, và web chuyển sang tháng sau.</div>
-          <button type="button" class="button button-primary" id="closeMonth">Chốt tháng và chuyển sang tháng sau</button>
-          <div id="closeMonthConfirm" class="confirm-box" hidden>
-            <p id="closeMonthMsg"></p>
-            <div class="row">
-              <button type="button" class="button button-primary" id="confirmCloseYes">Xác nhận chốt tháng</button>
-              <button type="button" class="button" id="confirmCloseNo">Hủy</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- MENU 2: DỮ LIỆU BÁN HÀNG -->
-    <section id="t2">
-      <h1 class="page-title">Dữ liệu bán hàng</h1>
-      <div class="postbox">
-        <h2>Số cốc bán theo tháng</h2>
-        <div class="inside">
-          <div class="note">Các tháng đã chốt được dùng để dự báo. Dòng vàng nhạt là tháng có lễ lớn (Tết, Valentine, Thất tịch, 2/9).</div>
-          <div class="row">
-            <button type="button" class="button button-primary" id="exportCsv">Xuất CSV</button>
-            <label class="button" style="cursor:pointer">Nhập CSV<input type="file" id="importCsv" accept=".csv,text/csv" style="display:none"></label>
-          </div>
-          <div id="csvNotice" class="inline-notice" hidden></div>
-          <div class="scroll pin" id="histTable" style="margin-top:12px"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- MENU 3: DỰ BÁO -->
-    <section id="t3">
-      <h1 class="page-title">Dự báo</h1>
-      <div class="postbox">
-        <h2>Bảng dự báo số cốc</h2>
-        <div class="inside">
-          <div class="scroll" id="rankTable"></div>
-          <div class="note">Dự báo tạm dựa trên dữ liệu đã chốt, sắp xếp giảm dần theo tháng tiếp theo. Đây là ước tính, không phải số chắc chắn.</div>
-        </div>
-      </div>
-
-      <div class="postbox">
-        <h2>Dự báo có đáng tin hơn cách đơn giản không?</h2>
-        <div class="inside">
-          <div class="note">Web giấu 6 tháng gần nhất, dự đoán lại từng tháng bằng dữ liệu trước đó, rồi so với cách đơn giản "lấy số cùng tháng năm trước". Với món nào cách đơn giản đoán sát hơn, web sẽ ghi rõ.</div>
-          <div class="scroll" id="btTable"></div>
-        </div>
-      </div>
-
-      <details class="fold" id="detForecast">
-        <summary>Xem chi tiết: công thức, bảng tính, biểu đồ</summary>
-        <div class="inside">
-          <div class="subhead">Công thức</div>
-          <div class="formula" id="formulaBox"></div>
-
-          <div class="subhead">Bảng tính cho tháng tiếp theo</div>
-          <div class="scroll" id="calcTable"></div>
-          <div class="note">Dự báo được tính trên thang logarit, nên mỗi cột là một phần cộng vào logarit. Kết quả cuối là e mũ tổng, làm tròn và không âm.</div>
-
-          <div class="subhead">Biểu đồ một món</div>
-          <select id="dishSelect" aria-label="Chọn món xem biểu đồ"></select>
-          <div style="margin-top:10px"><canvas id="chart"></canvas></div>
-          <div class="legend"><span style="color:#2271b1">● Thực tế</span><span style="color:#d63638">● Dự báo (3 tháng tới)</span></div>
-          <div class="kpis">
-            <div class="kpi"><div class="l">Sai lệch khi thử (6 tháng gần nhất)</div><div class="v" id="kMae"></div></div>
-            <div class="kpi"><div class="l">Sai lệch của cách đơn giản</div><div class="v" id="kBase"></div></div>
-            <div class="kpi"><div class="l">Dự báo tháng tiếp theo</div><div class="v" id="kF1"></div></div>
-          </div>
-        </div>
-      </details>
-    </section>
-
-    <!-- MENU 4: QUYẾT ĐỊNH NHẬP -->
-    <section id="t4">
-      <h1 class="page-title">Quyết định nhập</h1>
-      <div class="postbox">
-        <h2>Bảng quyết định nhập hàng</h2>
-        <div class="inside">
-          <div class="note">Nhập dư thì tốn tiền nguyên liệu bỏ đi (hoặc chi phí giữ kho). Nhập thiếu thì mất lợi nhuận của cốc không bán được. Cột "Nhập nhiều hay ít" được quyết định bằng cách so hai khoản này. Với nguyên liệu tươi, lượng mua được tính cho từng chu kỳ theo hạn dùng.</div>
-          <div class="scroll pin" id="decisionTable"></div>
-          <div class="note" id="decisionNote" style="margin-top:12px"></div>
-        </div>
-      </div>
-
-      <details class="fold" id="detDecision">
-        <summary>Xem cách tính</summary>
-        <div class="inside">
-          <div class="subhead">Công thức</div>
-          <div class="formula">Nhu cầu tháng μ = Σ (số cốc dự báo × lượng mỗi cốc)
-Dao động σ      = √ Σ (dao động món × lượng mỗi cốc)²
-Chu kỳ mua c    = hạn dùng (ngày) với hàng tươi (giới hạn 1–30), 30 ngày với hàng khô
-Nhu cầu mỗi lần μc = μ × c / 30,   dao động mỗi lần σc = σ × √(c / 30)
-
-Co = giá mua mỗi đơn vị bị bỏ đi (hàng tươi), hoặc giá × chi phí giữ hàng mỗi tháng (hàng khô)
-Cu = lợi nhuận mất mỗi đơn vị thiếu = Σ (số cốc dự báo × lợi nhuận mỗi cốc) ÷ Σ (số cốc dự báo × lượng mỗi cốc)
-Lợi nhuận mỗi cốc = giá bán − chi phí nguyên liệu − chi phí khác
-
-Nhập mỗi lần   Qc = max(0, μc + σc × Z),   Z = Φ⁻¹( Cu / (Cu + Co) )
-Nhập cả tháng  Qm = Qc × (30 / c)
-
-Nếu Qm > μ (tương đương Z > 0, hay Cu > Co) thì nhập nhiều hơn nhu cầu; ngược lại nhập ít hơn nhu cầu.</div>
-          <div class="subhead">Bảng tính</div>
-          <div class="scroll pin" id="calcDecision"></div>
-        </div>
-      </details>
-    </section>
-
-    <!-- MENU 5: NHẬP HÀNG -->
-    <section id="t5">
-      <h1 class="page-title">Nhập hàng</h1>
-      <div class="postbox">
-        <h2>Các thông báo quan trọng</h2>
-        <div class="inside"><div class="alert-grid" id="alerts"></div></div>
-      </div>
-      <div class="postbox">
-        <h2>Nguyên liệu cần nhập tháng tiếp theo</h2>
-        <div class="inside">
-          <div class="note">Nhập số lượng còn dùng được từ tháng trước vào cột "Tồn còn dùng được". Web sẽ trừ phần này khỏi số cần mua và lưu ngay.</div>
-          <div class="scroll pin" id="ingTable"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- MENU 6: THIẾT LẬP -->
-    <section id="t6">
-      <h1 class="page-title">Thiết lập</h1>
-      <div class="postbox">
-        <h2>Chung</h2>
-        <div class="inside" id="setGeneral"></div>
-      </div>
-      <div class="postbox">
-        <h2>Món</h2>
-        <div class="inside"><div class="scroll" id="setDish"></div></div>
-      </div>
-      <div class="postbox">
-        <h2>Định mức nguyên liệu (lượng cho mỗi cốc)</h2>
-        <div class="inside">
-          <div class="note">Chủ quán có thể điều chỉnh định lượng từng nguyên liệu cho mỗi cốc. Thay đổi được lưu ngay và tính lại toàn bộ lợi nhuận, dự báo nhập hàng.</div>
-          <div class="scroll" id="setRates"></div>
-        </div>
-      </div>
-      <div class="postbox">
-        <h2>Nguyên liệu</h2>
-        <div class="inside">
-          <div class="note">Giá là giá mẫu, cần sửa theo giá thật. Hạn dùng là số ngày dùng được sau khi mở hoặc sau khi mua. Hạn từ 7 ngày trở xuống được coi là hàng tươi; trên 7 ngày là hàng khô.</div>
-          <div class="scroll" id="setIng"></div>
-        </div>
-      </div>
-      <div class="postbox">
-        <h2>Quản lý dữ liệu</h2>
-        <div class="inside">
-          <div class="note">Khôi phục lại dữ liệu bán hàng mẫu (24 tháng từ 12/2024 đến 11/2026) và các thiết lập mặc định ban đầu.</div>
-          <button type="button" class="button" id="resetSampleBtn">Khôi phục dữ liệu mẫu</button>
-          <div id="resetConfirm" class="confirm-box" hidden>
-            <p>Bạn có chắc muốn xóa dữ liệu đã nhập và quay về dữ liệu mẫu ban đầu không?</p>
-            <div class="row">
-              <button type="button" class="button button-primary" id="confirmResetYes">Đồng ý khôi phục</button>
-              <button type="button" class="button" id="confirmResetNo">Hủy</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-</div>
-
-<script defer src="js/data.js"></script>
-<script defer src="js/math.js"></script>
-<script defer src="js/forecast.js"></script>
-<script defer src="js/inventory.js"></script>
-<script defer src="js/alerts.js"></script>
-<script defer src="js/ui.js"></script>
-<script defer src="js/app.js"></script>
+  <script defer src="benchmarks.js"></script>
+  <script defer src="algorithms.js"></script>
+  <script defer src="app.js"></script>
 </body>
 </html>
